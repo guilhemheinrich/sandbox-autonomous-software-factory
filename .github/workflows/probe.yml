@@ -1,0 +1,16 @@
+# Research probe (docs/research/github-reporter.md, E1): prints the workflow_run payload.
+name: probe
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+permissions: {}
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: dump payload
+        env:
+          PAYLOAD: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "$PAYLOAD" | jq -c '{head_sha, head_branch, event, conclusion, status, head_repository: .head_repository.full_name, pull_requests: [.pull_requests[]?.number]}'
