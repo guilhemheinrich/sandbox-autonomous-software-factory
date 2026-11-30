@@ -1,0 +1,47 @@
+# ASF reporter: caller workflow. Copy it to .github/workflows/asf.yml in a repository
+# registered with ASF. Full instructions: docs/reporter.md in the ASF repository.
+#
+# The reporter only reports facts (PR ready, checks failed, PR closed, post-merge
+# pipeline result). It never calls Linear, never checks out code and never decides a
+# ticket status: ASF does.
+name: asf-reporter
+
+on:
+  # Fork pull requests also trigger this, without secrets: the reporter reports nothing
+  # for them and logs why.
+  pull_request:
+    types: [ready_for_review, converted_to_draft, closed]
+  # CI results for pull request branches and for the default branch (the post-merge
+  # pipeline). Keep this list identical to `ci-workflows` below. No `branches:` filter:
+  # both pull request branches and the default branch must trigger the reporter.
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+# Read only. No scope beyond what the reporter reads: check runs, commit statuses and
+# pull requests. (The minimum was derived from the docs, not yet tested on GitHub: if a
+# read answers 403, the job log names the endpoint; see docs/reporter.md.)
+permissions:
+  checks: read
+  statuses: read
+  pull-requests: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout step: the reporter never needs the repository's code, and a
+      # privileged trigger must not check out pull request code.
+      #
+      # REPLACE the zeros with the full commit SHA of the ASF repository commit you
+      # trust, then keep the pin (a tag can be moved; a commit SHA cannot). The zeros
+      # make the job fail to resolve the action, on purpose, until you do.
+      - uses: guilhemheinrich/autonomous-software-factory/reporter@b1ad0cd19880ead0c202178133bcad3b950bc4e3 # ASF main, pinned
+        with:
+          asf-url: ${{ vars.ASF_URL }}
+          key-id: ${{ vars.ASF_REPORTER_KEY_ID }}
+          secret: ${{ secrets.ASF_REPORTER_SECRET }}
+          # Names of the CI workflows whose runs count (the `name:` of each workflow).
+          ci-workflows: |
+            ci

@@ -1,0 +1,20 @@
+# Minimal CI for the ASF sandbox: always green unless the check below fails.
+# Its `name:` must match `workflows:` and `ci-workflows` in asf.yml.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: README is present
+        run: test -s README.md
